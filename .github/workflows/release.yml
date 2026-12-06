@@ -16,15 +16,18 @@ jobs:
       - uses: actions/checkout@v5.1.0
         with:
           fetch-depth: 0 # goreleaser needs the full history for the changelog
+          persist-credentials: false
 
       - uses: actions/setup-go@v6.5.0
         with:
           go-version-file: go.mod
+          # A release build must not start from a cache that another run saved.
+          cache: false
 
       - uses: goreleaser/goreleaser-action@v6.4.0
         with:
           distribution: goreleaser
-          version: '~> v2'
+          version: 'v2.20.5'
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
