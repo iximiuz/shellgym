@@ -37,7 +37,7 @@ tasks:
     needs: [everything]
     timeout: 60
     check: |
-      LINE=$(wait_line --latest '^(ls|echo)( +-\S+)* +(\S*/)?\.\S*\*\S* *$') || exit 1
+      LINE=$(wait_line --latest '^(ls|echo)( +-\S+)* +(\S*/)?\.\S*\*\S*( +-\S+)* *$') || exit 1
       case "$LINE" in *"projects/data/"*) exit 0 ;; esac
       CWD=$(shell_cwd 2>/dev/null || true)
       [ "$CWD" = "$GYM_USER_HOME/projects/data" ] || hint_exit "Your shell is in ${CWD:-another directory}, so the pattern was expanded there. Move to ~/projects/data first, or put the directory's path in front of the pattern."

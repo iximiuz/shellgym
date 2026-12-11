@@ -33,7 +33,7 @@ tasks:
     needs: [at_home]
     timeout: 60
     check: |
-      wait_exec --cwd "$GYM_USER_HOME" "(^|/)ls( +-\S+)* +\S*projects/${TARGET}/?\$"
+      wait_exec --cwd "$GYM_USER_HOME" "(^|/)ls( +-\S+)* +\S*projects/${TARGET}/?( +-\S+)*\$"
     hint: |
       HERE=$(shell_cwd --active)
       if [ "$HERE" != "$GYM_USER_HOME" ]; then

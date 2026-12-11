@@ -25,7 +25,7 @@ tasks:
     timeout: 60
     check: |
       D="$GYM_USER_HOME/projects"
-      LINE=$(wait_line --latest '^(ls|echo)( +\S+)* +(\S*/)?\*/ *$') || exit 1
+      LINE=$(wait_line --latest '^(ls|echo)( +\S+)* +(\S*/)?\*/( +-\S+)* *$') || exit 1
       CWD=$(shell_cwd 2>/dev/null || true)
       ELSEWHERE="Your shell is in ${CWD:-another directory}, so the pattern was expanded there. Move to ~/projects first, or put the directory's path in front of the pattern."
       case "$LINE" in

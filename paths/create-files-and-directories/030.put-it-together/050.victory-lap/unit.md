@@ -63,7 +63,7 @@ tasks:
     needs: [file]
     timeout: 60
     check: |
-      ARGV=$(wait_exec --cwd /tmp --latest "(^|/)ls( +\S+)* +\S*archive/${YEAR}/reports/? *\$") || exit 1
+      ARGV=$(wait_exec --cwd /tmp --latest "(^|/)ls( +\S+)* +\S*archive/${YEAR}/reports/?( +-\S+)* *\$") || exit 1
       S=' -[a-zA-Z0-9]*l[a-zA-Z0-9]* '
       L=' --format=(long|verbose) '
       if [[ " $ARGV " =~ $S ]] || [[ " $ARGV " =~ $L ]]; then exit 0; fi

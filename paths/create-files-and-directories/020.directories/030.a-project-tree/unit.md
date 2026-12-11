@@ -45,7 +45,7 @@ tasks:
     needs: [created]
     timeout: 60
     check: |
-      wait_exec "(^|/)ls( +-\S+)* +\S*projects/${NAME}/?\$"
+      wait_exec "(^|/)ls( +-\S+)* +\S*projects/${NAME}/?( +-\S+)*\$"
     hint: |
       echo "Give ls the path of the new project directory, ~/projects/${NAME}, to see what is in it."
     solve: |

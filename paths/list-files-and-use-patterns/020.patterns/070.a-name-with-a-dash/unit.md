@@ -39,7 +39,7 @@ tasks:
     needs: [tried]
     timeout: 60
     check: |
-      ARGV=$(wait_exec --latest '(^|/)ls( +-\S+)* +(-- +-report\.txt|\./-report\.txt|\S*/notes/-report\.txt)/? *$') || exit 1
+      ARGV=$(wait_exec --latest '(^|/)ls( +-\S+)* +(-- +-report\.txt/?|(\./-report\.txt|\S*/notes/-report\.txt)/?( +-\S+)*) *$') || exit 1
       case "$ARGV" in *"/notes/-report.txt"*) exit 0 ;; esac
       CWD=$(shell_cwd 2>/dev/null || true)
       [ "$CWD" = "$GYM_USER_HOME/projects/notes" ] || hint_exit "Your shell is in ${CWD:-another directory}, so ls looked for -report.txt there. Move to ~/projects/notes first, or give the file's full path instead of the bare name."

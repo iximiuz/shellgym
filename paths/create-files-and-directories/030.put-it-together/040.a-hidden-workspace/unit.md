@@ -28,7 +28,7 @@ tasks:
     needs: [file]
     timeout: 60
     check: |
-      ARGV=$(wait_exec --latest "(^|/)ls( +\S+)* +\S*\.${NAME}/? *\$") || exit 1
+      ARGV=$(wait_exec --latest "(^|/)ls( +\S+)* +\S*\.${NAME}/?( +-\S+)* *\$") || exit 1
       S=' -[a-zA-Z0-9]*l[a-zA-Z0-9]* '
       if [[ " $ARGV " =~ $S ]]; then exit 0; fi
       hint_exit "That listing shows names only. List the contents of the directory in the long format to see the size of settings."
