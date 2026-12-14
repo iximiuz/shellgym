@@ -25,6 +25,15 @@ func argvRecord(pid int, cmd string, argv ...string) string {
 	return b.String()
 }
 
+// make23 returns an argv that leaves exactly one slot for the terminator.
+func make23() []string {
+	a := make([]string, argvProbeMaxArgs-1)
+	for i := range a {
+		a[i] = fmt.Sprintf("x%d", i)
+	}
+	return a
+}
+
 func TestParseArgvTraceLine(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -36,6 +45,10 @@ func TestParseArgvTraceLine(t *testing.T) {
 		{"one word", argvRecord(12, "/usr/bin/whoami", "whoami"), 12, []string{"whoami"}},
 		{"spaces and quotes inside", argvRecord(9, "/usr/bin/echo", "echo", `say "hi" there`, "+%A %d %B"), 9, []string{"echo", `say "hi" there`, "+%A %d %B"}},
 		{"empty argument", argvRecord(9, "/usr/bin/printf", "printf", "", "x"), 9, []string{"printf", "", "x"}},
+		{"readable garbage after the terminator", strings.Replace(strings.Replace(argvRecord(2115, "/usr/bin/ls", "ls", "--", "-report.txt"), `a22=(fault)`, `a22="SSH_CONNECTION=127.0.0.1 40130 127.0.0.1 22"`, 1), `a23=(fault)`, `a23="XDG_SESSION_ID=3"`, 1), 2115, []string{"ls", "--", "-report.txt"}},
+		{"garbage in every slot after the terminator", strings.Replace(argvRecord(3446, "/usr/bin/ls", append([]string{"ls", "-F"}, make([]string, argvProbeMaxArgs-2)...)...), `a2=""`, `a2=(fault)`, 1), 3446, []string{"ls", "-F"}},
+		{"record cut by a newline in the garbage", strings.SplitN(strings.Replace(argvRecord(77, "/usr/bin/ls", "ls", "-l"), `a8=(fault)`, "a8=\"\xcd\nH\"", 1), "\n", 2)[0], 77, []string{"ls", "-l"}},
+		{"one slot short of full", argvRecord(8, "/usr/bin/x", make23()...), 8, make23()},
 		{"dashed comm", strings.Replace(argvRecord(42, "/usr/bin/kubectl", "kubectl", "get", "po"), "date-42", "my-tool-x-42", 1), 42, []string{"kubectl", "get", "po"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,7 +70,8 @@ func TestParseArgvTraceLineRejects(t *testing.T) {
 		"lost events":     "CPU:2 [LOST 3 EVENTS]",
 		"no argv":         argvRecord(5, "/usr/bin/x"),
 		"maybe truncated": argvRecord(5, "/usr/bin/x", full...),
-		"cut short":       strings.SplitN(argvRecord(5, "/usr/bin/date", "date", "-u"), " a3=", 2)[0],
+		"cut short":       strings.SplitN(argvRecord(5, "/usr/bin/date", "date", "-u"), " a2=", 2)[0],
+		"cut in a value":  strings.SplitN(argvRecord(5, "/usr/bin/date", "date", "-u"), `-u`, 2)[0],
 	} {
 		if _, _, ok := parseArgvTraceLine(line); ok {
 			t.Errorf("%s: parsed, want rejected", name)

@@ -242,7 +242,11 @@ var argvTraceHeadRe = regexp.MustCompile(`^\s*.{1,16}?-(\d+)\s+\[\d+\]\s+\S+\s+[
 // shell_execve probe. tracefs prints the strings in double quotes without
 // escaping, so a value is delimited by the name of the field after it. The
 // argv ends at the first unreadable entry - the NULL that terminates it
-// shows up as (fault). A record whose every argv field is present may be
+// shows up as (fault). The fields after the terminator are ignored: the
+// probe always fetches every slot, and the slots past the NULL hold
+// whatever the shell's heap has there - often stale but readable strings
+// (old environment entries, history lines), even with a newline inside
+// that cuts the record short. A record without a terminator may be
 // truncated and yields false, as does any record that does not parse.
 func parseArgvTraceLine(s string) (pid int, argv []string, ok bool) {
 	m := argvTraceHeadRe.FindStringSubmatchIndex(s)
@@ -254,7 +258,7 @@ func parseArgvTraceLine(s string) (pid int, argv []string, ok bool) {
 		return 0, nil, false
 	}
 	rest := s[m[1]:]
-	values := make([]*string, len(argvFieldNames))
+	terminated := false
 	for i, name := range argvFieldNames {
 		rest, ok = strings.CutPrefix(rest, name+"=")
 		if !ok {
@@ -263,6 +267,10 @@ func parseArgvTraceLine(s string) (pid int, argv []string, ok bool) {
 		switch {
 		case strings.HasPrefix(rest, "(fault)"):
 			rest = rest[len("(fault)"):]
+			// Field 0 is the command path, the argv starts at field 1.
+			if i > 0 {
+				terminated = true
+			}
 		case strings.HasPrefix(rest, `"`):
 			rest = rest[1:]
 			end := -1
@@ -274,24 +282,19 @@ func parseArgvTraceLine(s string) (pid int, argv []string, ok bool) {
 			if end < 0 {
 				return 0, nil, false
 			}
-			v := rest[:end]
-			values[i] = &v
+			if i > 0 {
+				argv = append(argv, rest[:end])
+			}
 			rest = rest[end+1:]
 		default:
 			return 0, nil, false
 		}
-		rest = strings.TrimPrefix(rest, " ")
-	}
-	if values[len(values)-1] != nil {
-		return 0, nil, false
-	}
-	for _, v := range values[1:] {
-		if v == nil {
+		if terminated {
 			break
 		}
-		argv = append(argv, *v)
+		rest = strings.TrimPrefix(rest, " ")
 	}
-	if len(argv) == 0 {
+	if !terminated || len(argv) == 0 {
 		return 0, nil, false
 	}
 	return pid, argv, true
